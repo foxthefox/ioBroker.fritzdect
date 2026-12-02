@@ -17,6 +17,7 @@ describe('Thermostat target values', () => {
         adapter.subscribeStates = () => {};
         adapter.setObjectNotExistsAsync = async () => {};
         adapter.extendObject = () => {};
+        adapter.extendObjectAsync = async () => {};
         adapter.setStateAsync = async (id, state) => states.set(id, state);
         adapter.getStateAsync = async id => states.get(id) ?? null;
 

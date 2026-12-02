@@ -113,20 +113,6 @@ function numericTarget(value, fallback) {
     const target = Number(value);
     return Number.isFinite(target) ? target : fallback;
 }
-
-const settings = {
-    Username: '',
-    Password: '',
-    Url: '',
-    options: {},
-    intervall: 300,
-    boosttime: 5,
-    windowtime: 5,
-    tsolldefault: 23,
-    exclude_templates: false,
-    exclude_routines: false,
-};
-
 class Fritzdect extends utils.Adapter {
     /**
      * @param {Partial<utils.AdapterOptions>} [options] - keine Ahnung
@@ -141,13 +127,28 @@ class Fritzdect extends utils.Adapter {
         // this.on('objectChange', this.onObjectChange.bind(this));
         this.on('message', this.onMessage.bind(this));
         this.on('unload', this.onUnload.bind(this));
+        this.settings = {
+            Username: '',
+            Password: '',
+            Url: '',
+            options: {},
+            intervall: 300,
+            boosttime: 5,
+            windowtime: 5,
+            tsolldefault: 23,
+            exclude_templates: false,
+            exclude_routines: false,
+        };
         this.systemConfig = {};
         this.fritz = null;
         this.boosttime = 5;
         this.windowtime = 5;
         this.tsolldefault = 23;
         this.updatePromise = null;
+        this.updateTimer = undefined;
         this.polling = undefined;
+        this.switchRevision = 0;
+        this.switchCommands = new Map();
     }
 
     /**
@@ -161,18 +162,21 @@ class Fritzdect extends utils.Adapter {
                 return;
             }
             // Load user settings
-            settings.Username = this.config.fritz_user;
-            settings.Password = this.config.fritz_password || '';
-            settings.Url = this.config.fritz_ip;
-            //settings.options = this.config.fritz_options;
-            settings.intervall = this.config.fritz_interval;
-            settings.boosttime = this.boosttime = this.config.fritz_boosttime;
-            settings.windowtime = this.windowtime = this.config.fritz_windowtime;
-            this.tsolldefault = numericTarget(this.config.fritz_tsolldefault, settings.tsolldefault);
-            settings.fritz_writeonhyst = this.fritz_writeonhyst = this.config.fritz_writeonhyst;
-            settings.exclude_templates = this.exclude_templates = this.config.fritz_exclude_templates;
-            settings.exclude_routines = this.exclude_routines = this.config.fritz_exclude_routines;
-            settings.exclude_stats = this.exclude_stats = this.config.fritz_exclude_stats;
+            this.settings.Username = this.config.fritz_user;
+            this.settings.Password = this.config.fritz_password || '';
+            this.settings.Url = this.config.fritz_ip;
+            //this.settings.options = this.config.fritz_options;
+            this.settings.intervall = this.config.fritz_interval;
+            this.settings.boosttime = this.boosttime = this.config.fritz_boosttime;
+            this.settings.windowtime = this.windowtime = this.config.fritz_windowtime;
+            this.settings.tsolldefault = this.tsolldefault = numericTarget(
+                this.config.fritz_tsolldefault,
+                this.settings.tsolldefault,
+            );
+            this.settings.fritz_writeonhyst = this.fritz_writeonhyst = this.config.fritz_writeonhyst;
+            this.settings.exclude_templates = this.exclude_templates = this.config.fritz_exclude_templates;
+            this.settings.exclude_routines = this.exclude_routines = this.config.fritz_exclude_routines;
+            this.settings.exclude_stats = this.exclude_stats = this.config.fritz_exclude_stats;
 
             // The adapters config (in the instance object everything under the attribute "native") is accessible via
             // this.config:
@@ -186,18 +190,13 @@ class Fritzdect extends utils.Adapter {
             }
 
             // jsonUI should transfer PW decrypted
-            if (settings.Username !== '' && settings.Password !== '') {
+            if (this.settings.Username !== '' && this.settings.Password !== '') {
                 this.getForeignObject('system.config', async err => {
                     // Adapter is alive, make API call
                     // Make a call to fritzboxAPI and get a list devices/groups and templates
 
-                    this.fritz = new Fritz(
-                        settings.Username,
-                        settings.Password,
-                        settings.Url || '',
-                        settings.options || {},
-                    );
-                    this.log.info(`fritzdect uses USER: ${settings.Username}`);
+                    this.fritz = this.createFritzClient();
+                    this.log.info(`fritzdect uses USER: ${this.settings.Username}`);
                     try {
                         const login = await this.fritz.login_SID().catch(e => this.errorHandlerApi(e));
                         if (login) {
@@ -224,16 +223,16 @@ class Fritzdect extends utils.Adapter {
                             this.log.info('start creating devices/groups');
                             await this.createDevices(this.fritz).catch(e => this.errorHandlerAdapter(e));
                             this.log.info('finished creating devices/groups (if any)');
-                            const templinfo = settings.exclude_templates ? 'not used ' : 'used';
-                            this.log.info(`templates are ${templinfo}(${settings.exclude_templates})`);
-                            if (!settings.exclude_templates) {
+                            const templinfo = this.settings.exclude_templates ? 'not used ' : 'used';
+                            this.log.info(`templates are ${templinfo}(${this.settings.exclude_templates})`);
+                            if (!this.settings.exclude_templates) {
                                 this.log.info('start creating templates ');
                                 await this.createTemplates(this.fritz).catch(e => this.errorHandlerAdapter(e));
                                 this.log.info('finished creating templates (if any) ');
                             }
-                            const routineinfo = settings.exclude_routines ? 'not used ' : 'used';
-                            this.log.info(`routines are ${routineinfo}(${settings.exclude_routines})`);
-                            if (!settings.exclude_routines) {
+                            const routineinfo = this.settings.exclude_routines ? 'not used ' : 'used';
+                            this.log.info(`routines are ${routineinfo}(${this.settings.exclude_routines})`);
+                            if (!this.settings.exclude_routines) {
                                 this.log.info('start creating routines ');
                                 await this.createRoutines(this.fritz).catch(e => this.errorHandlerAdapter(e));
                                 this.log.info('finished creating routines (if any) ');
@@ -242,7 +241,7 @@ class Fritzdect extends utils.Adapter {
                             await this.updateDevices(this.fritz).catch(e => this.errorHandlerAdapter(e));
                             this.log.info('finished initial updating devices/groups');
 
-                            if (!this.polling && settings.intervall > 0) {
+                            if (!this.polling && this.settings.intervall > 0) {
                                 this.log.info(
                                     'going over to cyclic polling, messages to poll activity only in debug-mode ',
                                 );
@@ -250,13 +249,15 @@ class Fritzdect extends utils.Adapter {
                                     async () => {
                                         // poll fritzbox
                                         try {
-                                            this.log.debug(`polling! fritzdect is alive with ${settings.intervall} s`);
-                                            this.update();
+                                            this.log.debug(
+                                                `polling! fritzdect is alive with ${this.settings.intervall} s`,
+                                            );
+                                            await this.update();
                                         } catch (e) {
                                             this.log.warn(`[Polling] <== ${e}`);
                                         }
                                     },
-                                    (settings.intervall || 300) * 1000,
+                                    (this.settings.intervall || 300) * 1000,
                                 );
                             }
                         } else {
@@ -307,6 +308,11 @@ class Fritzdect extends utils.Adapter {
         }
     }
 
+    createFritzClient() {
+        const { Username, Password, Url, options } = this.settings;
+        return new Fritz(Username, Password, Url || '', options);
+    }
+
     /**
      * Is called when adapter shuts down - callback has to be called under any circumstances!
      *
@@ -322,6 +328,10 @@ class Fritzdect extends utils.Adapter {
             if (this.polling) {
                 this.clearInterval(this.polling);
                 this.polling = undefined;
+            }
+            if (this.updateTimer) {
+                this.clearTimeout(this.updateTimer);
+                this.updateTimer = undefined;
             }
             // await this.fritz.logout_SID().catch((e) => this.errorHandlerApi(e));
             this.log.info('cleaned everything up...');
@@ -360,12 +370,7 @@ class Fritzdect extends utils.Adapter {
             // The state was changed
             this.log.debug(`onStateChange => state ${id} changed: ${state.val} (ack = ${state.ack})`);
             if (!this.fritz) {
-                this.fritz = new Fritz(
-                    settings.Username,
-                    settings.Password,
-                    settings.moreParam || '',
-                    settings.strictSsl || true,
-                );
+                this.fritz = this.createFritzClient();
                 try {
                     const login = await this.fritz.login_SID();
                     if (login) {
@@ -377,7 +382,6 @@ class Fritzdect extends utils.Adapter {
                     this.errorHandlerApi(error);
                 }
             }
-            //const fritz = new Fritz(settings.Username, settings.Password, settings.moreParam || '', settings.strictSsl || true);
 
             // you can use the ack flag to detect if it is status (true) or command (false)
             if (state && !state.ack && state.val !== null && id !== null) {
@@ -764,88 +768,11 @@ class Fritzdect extends utils.Adapter {
                                     }
                                 }
                             }
-                            // setswitch reicht scheinbar nicht bei simpleonoff, hier müsste irgendwie unterschieden werden ob DECT200 switch/state oder simpleonoff/state
-                            if (dp == 'state') {
-                                if (
-                                    state.val === 0 ||
-                                    state.val === '0' ||
-                                    state.val === 'false' ||
-                                    state.val === false ||
-                                    state.val === 'off' ||
-                                    state.val === 'OFF'
-                                ) {
-                                    const switchtyp = await this.getStateAsync(`DECT_${id}.switchtype`).catch(error => {
-                                        this.log.warn(`DECT_${+id}.switchtype  did not get state -> ${error}`);
-                                    });
-                                    if (switchtyp && switchtyp.val !== null) {
-                                        if (switchtyp.val === 'switch') {
-                                            this.fritz
-                                                .setSwitchOff(id)
-                                                .then(() => {
-                                                    this.log.debug(`Turned switch ${id} off`);
-                                                    this.setStateAsync(`DECT_${id}.state`, {
-                                                        val: false,
-                                                        ack: true,
-                                                    }); //iobroker State-Bedienung wird nochmal als Status geschrieben, da API-Aufruf erfolgreich
-                                                })
-                                                .catch(e => this.errorHandlerApi(e));
-                                        } else {
-                                            this.fritz
-                                                .setSimpleOff(id)
-                                                .then(() => {
-                                                    this.log.debug(`Turned switch ${id} off`);
-                                                    this.setStateAsync(`DECT_${id}.state`, {
-                                                        val: false,
-                                                        ack: true,
-                                                    }); //iobroker State-Bedienung wird nochmal als Status geschrieben, da API-Aufruf erfolgreich
-                                                })
-                                                .catch(e => this.errorHandlerApi(e));
-                                        }
-                                    } else {
-                                        throw {
-                                            error: 'could not determine the type of switch (switch/simpleonoff)',
-                                        };
-                                    }
-                                } else if (
-                                    state.val === 1 ||
-                                    state.val === '1' ||
-                                    state.val === 'true' ||
-                                    state.val === true ||
-                                    state.val === 'on' ||
-                                    state.val === 'ON'
-                                ) {
-                                    const switchtyp = await this.getStateAsync(`DECT_${id}.switchtype`).catch(error => {
-                                        this.log.warn(`DECT_${+id}.switchtype  did not get state -> ${error}`);
-                                    });
-                                    if (switchtyp && switchtyp.val !== null) {
-                                        if (switchtyp.val === 'switch') {
-                                            this.fritz
-                                                .setSwitchOn(id)
-                                                .then(() => {
-                                                    this.log.debug(`Turned switch ${id} on`);
-                                                    this.setStateAsync(`DECT_${id}.state`, {
-                                                        val: true,
-                                                        ack: true,
-                                                    }); //iobroker State-Bedienung wird nochmal als Status geschrieben, da API-Aufruf erfolgreich
-                                                })
-                                                .catch(e => this.errorHandlerApi(e));
-                                        } else {
-                                            this.fritz
-                                                .setSimpleOn(id)
-                                                .then(() => {
-                                                    this.log.debug(`Turned switch ${id} on`);
-                                                    this.setStateAsync(`DECT_${id}.state`, {
-                                                        val: true,
-                                                        ack: true,
-                                                    }); //iobroker State-Bedienung wird nochmal als Status geschrieben, da API-Aufruf erfolgreich
-                                                })
-                                                .catch(e => this.errorHandlerApi(e));
-                                        }
-                                    } else {
-                                        throw {
-                                            error: 'could not determine the type of switch (switch/simpleonoff)',
-                                        };
-                                    }
+                            if (dp === 'state') {
+                                if ([0, '0', 'false', false, 'off', 'OFF'].includes(state.val)) {
+                                    await this.setDeviceSwitch(id, false);
+                                } else if ([1, '1', 'true', true, 'on', 'ON'].includes(state.val)) {
+                                    await this.setDeviceSwitch(id, true);
                                 }
                             }
                             if (dp == 'blindsclose') {
@@ -1136,12 +1063,7 @@ class Fritzdect extends utils.Adapter {
                 //my own messages for detectiung are without a message
                 let result = '';
                 if (!this.fritz) {
-                    this.fritz = new Fritz(
-                        settings.Username,
-                        settings.Password,
-                        settings.moreParam || '',
-                        settings.strictSsl || true,
-                    );
+                    this.fritz = this.createFritzClient();
                     try {
                         const login = await this.fritz.login_SID();
                         if (login) {
@@ -1153,7 +1075,6 @@ class Fritzdect extends utils.Adapter {
                         this.errorHandlerApi(error);
                     }
                 }
-                // const fritz = new Fritz(settings.Username, settings.Password, settings.moreParam || '', settings.strictSsl || true);
                 let statfeedback = {};
                 switch (obj.command) {
                     case 'update':
@@ -1503,21 +1424,48 @@ class Fritzdect extends utils.Adapter {
         return devicearray;
     }
 
+    getUpdateTimeoutMs() {
+        if (typeof this.updateTimeoutMs === 'number' && this.updateTimeoutMs > 0) {
+            return this.updateTimeoutMs;
+        }
+        return Math.max((this.settings.intervall || 300) * 1000, 60000);
+    }
+
     async update() {
         if (!this.updatePromise) {
-            this.updatePromise = this._update().finally(() => {
-                this.updatePromise = null;
+            const timeoutMs = this.getUpdateTimeoutMs();
+            const updateRun = this._update();
+            // Prevent unhandled rejection if _update() rejects after the timeout has already fired.
+            updateRun.catch(() => {});
+            let timer;
+            const timeoutPromise = new Promise((_, reject) => {
+                timer = this.setTimeout(() => {
+                    reject(new Error(`Polling update timed out after ${timeoutMs} ms`));
+                }, timeoutMs);
+                this.updateTimer = timer;
             });
+            const promise = Promise.race([updateRun, timeoutPromise]).finally(() => {
+                if (timer !== undefined) {
+                    this.clearTimeout(timer);
+                }
+                if (this.updateTimer === timer) {
+                    this.updateTimer = undefined;
+                }
+                if (this.updatePromise === promise) {
+                    this.updatePromise = null;
+                }
+            });
+            this.updatePromise = promise;
         }
         return this.updatePromise;
     }
 
     async _update() {
         await this.updateDevices(this.fritz).catch(e => this.errorHandlerAdapter(e));
-        if (!settings.exclude_routines) {
+        if (!this.settings.exclude_routines) {
             await this.updateRoutines(this.fritz).catch(e => this.errorHandlerAdapter(e));
         }
-        if (!settings.exclude_stats) {
+        if (!this.settings.exclude_stats) {
             const deviceswithstat = await this.getStateAsync('global.statdevices').catch(e => {
                 this.log.warn(`problem getting statdevices ${e}`);
             });
@@ -1587,7 +1535,40 @@ class Fritzdect extends utils.Adapter {
             return Promise.reject(this.log.error(`try/catch updateRoutines ${e}`));
         }
     }
+    async setDeviceSwitch(id, on) {
+        const command = this.switchCommands.get(id) ?? { pending: 0, revision: 0, tail: Promise.resolve() };
+        this.switchCommands.set(id, command);
+        command.pending++;
+        const request = command.tail.then(async () => {
+            const type = await this.getStateAsync(`DECT_${id}.switchtype`).catch(error => {
+                this.log.warn(`DECT_${id}.switchtype did not get state -> ${error}`);
+            });
+            if (!type || type.val === null) {
+                throw { error: 'could not determine the type of switch (switch/simpleonoff)' };
+            }
+            const action =
+                type.val === 'switch'
+                    ? on
+                        ? this.fritz.setSwitchOn(id)
+                        : this.fritz.setSwitchOff(id)
+                    : on
+                      ? this.fritz.setSimpleOn(id)
+                      : this.fritz.setSimpleOff(id);
+            await action
+                .then(() => this.setStateAsync(`DECT_${id}.state`, { val: on, ack: true }))
+                .catch(error => this.errorHandlerApi(error));
+        });
+        command.tail = request.catch(() => {});
+        try {
+            await request;
+        } finally {
+            command.revision = ++this.switchRevision;
+            command.pending--;
+        }
+    }
+
     async updateDevices(fritz) {
+        const pollRevision = this.switchRevision;
         this.log.debug('__________________________');
         this.log.debug('updating Devices / Groups ');
         try {
@@ -1743,6 +1724,7 @@ class Fritzdect extends utils.Adapter {
                                                 await this.updateData(
                                                     devices[i],
                                                     devices[i].identifier.replace(/\s/g, ''),
+                                                    pollRevision,
                                                 );
                                             } catch (e) {
                                                 this.log.error(` issue updating device calling updateData${e}`);
@@ -1818,7 +1800,7 @@ class Fritzdect extends utils.Adapter {
             return Promise.reject(this.log.error(`try/catch updateGroups ${e}`));
         }
     }
-    async updateData(array, ident) {
+    async updateData(array, ident, pollRevision = this.switchRevision) {
         this.log.debug('======================================');
         this.log.debug(`With ${ident} got the following device/group to parse ${JSON.stringify(array)}`);
         try {
@@ -1832,6 +1814,7 @@ class Fritzdect extends utils.Adapter {
                                 await this.updateData(
                                     subarray,
                                     `${ident}.${key}.${subarray.identifier.replace(/\s/g, '')}`,
+                                    pollRevision,
                                 ); // hier wirds erst schwierig wenn array in array
                             }),
                         );
@@ -1840,12 +1823,12 @@ class Fritzdect extends utils.Adapter {
                         await Promise.all(
                             Object.entries(value).map(async ([key2, value2]) => {
                                 this.log.debug(` object transfer ${key2}  ${value2}  ${ident}`);
-                                await this.updateDatapoint(key2, value2, ident);
+                                await this.updateDatapoint(key2, value2, ident, pollRevision);
                             }),
                         );
                     } else {
                         this.log.debug(`processing datapoint ${key} directly`);
-                        await this.updateDatapoint(key, value, ident);
+                        await this.updateDatapoint(key, value, ident, pollRevision);
                     }
                 }),
             );
@@ -2063,18 +2046,18 @@ class Fritzdect extends utils.Adapter {
         );
         return;
     }
-    async updateDatapoint(key, value, ain) {
+    async updateDatapoint(key, value, ain, pollRevision = this.switchRevision) {
         let old;
         let changed = false;
         try {
-            if (!value || value == '') {
+            if (value == null || value === '') {
                 this.log.debug(` no value for updating in ${ain}  ${key} writing null`);
                 //wirklich mit "null" beschreiben?
                 old = await this.getStateAsync(`DECT_${ain}.${key}`).catch(error => {
                     this.log.warn(`DECT_${ain}.${key} did not get state -> ${error}`);
                 });
-                if (old.val != null || !this.config.fritz_writeonhyst) {
-                    this.log.debug(`updating data DECT_${ain} : ${key} new: ${null} old: ${old.val}`);
+                if (old?.val != null || !this.config.fritz_writeonhyst) {
+                    this.log.debug(`updating data DECT_${ain} : ${key} new: ${null} old: ${old?.val}`);
                     await this.setStateAsync(`DECT_${ain}.${key}`, {
                         val: null,
                         ack: true,
@@ -2120,7 +2103,7 @@ class Fritzdect extends utils.Adapter {
                             changed = true;
                         }
                         if (changed || !this.config.fritz_writeonhyst) {
-                            this.log.debug(`updating data DECT_${ain} : ${key} new: ${batt} old: ${old.val}`);
+                            this.log.debug(`updating data DECT_${ain} : ${key} new: ${batt} old: ${old?.val}`);
                             await this.setStateAsync(`DECT_${ain}.${key}`, {
                                 val: batt,
                                 ack: true,
@@ -2138,7 +2121,7 @@ class Fritzdect extends utils.Adapter {
                         }
                         if (changed || !this.config.fritz_writeonhyst) {
                             this.log.debug(
-                                `updating data DECT_${ain} : ${key} new: ${parseFloat(value) / 10} old: ${old.val}`,
+                                `updating data DECT_${ain} : ${key} new: ${parseFloat(value) / 10} old: ${old?.val}`,
                             );
                             await this.setStateAsync(`DECT_${ain}.${key}`, {
                                 val: parseFloat(value) / 10,
@@ -2156,7 +2139,7 @@ class Fritzdect extends utils.Adapter {
                         }
                         if (changed || !this.config.fritz_writeonhyst) {
                             this.log.debug(
-                                `updating data DECT_${ain} : ${key} new: ${parseFloat(value) / 1000} old: ${old.val}`,
+                                `updating data DECT_${ain} : ${key} new: ${parseFloat(value) / 1000} old: ${old?.val}`,
                             );
                             await this.setStateAsync(`DECT_${ain}.${key}`, {
                                 val: parseFloat(value) / 1000,
@@ -2245,7 +2228,7 @@ class Fritzdect extends utils.Adapter {
                             } else if (old) {
                                 //previous was already no temperature
                                 // skip new setting
-                                this.log.debug(`no update data DECT_${ain} : ${key} new: ${newtemp} old: ${old.val}`);
+                                this.log.debug(`no update data DECT_${ain} : ${key} new: ${newtemp} old: ${old?.val}`);
                             }
                         }
                     } else if (key == 'humidity') {
@@ -2260,7 +2243,7 @@ class Fritzdect extends utils.Adapter {
                         }
                         if (changed || !this.config.fritz_writeonhyst) {
                             this.log.debug(
-                                `updating data DECT_${ain} : ${key} new: ${parseFloat(value)} old: ${old.val}`,
+                                `updating data DECT_${ain} : ${key} new: ${parseFloat(value)} old: ${old?.val}`,
                             );
                             await this.setStateAsync(`DECT_${ain}.${key}`, {
                                 val: parseFloat(value),
@@ -2491,6 +2474,13 @@ class Fritzdect extends utils.Adapter {
                         // hier Prüfung ob bei rolladen/alert/state mehr als bool drin ist und damit wird es parseInt
                         // if ( value.length() >1 ) { await this.setStateAsync('DECT_' + ain + '.' + key, {	val: value.toString(), ack: true });} else {}
                         // oder eben alles ungleich 0 ist erstmal Fehler
+                        // A response requested before a switch command completed can still contain the old state.
+                        if (key === 'state' || key === 'simpleonoff') {
+                            const command = this.switchCommands.get(ain);
+                            if (command && (command.pending || command.revision > pollRevision)) {
+                                return;
+                            }
+                        }
                         // bool
                         const convertValue = value == 1 ? true : false;
                         if (old) {
@@ -2503,7 +2493,7 @@ class Fritzdect extends utils.Adapter {
                         }
 
                         if (changed || !this.config.fritz_writeonhyst) {
-                            this.log.debug(`updating data DECT_${ain} : ${key} new: ${convertValue} old: ${old.val}`);
+                            this.log.debug(`updating data DECT_${ain} : ${key} new: ${convertValue} old: ${old?.val}`);
                             await this.setStateAsync(`DECT_${ain}.${key}`, {
                                 val: convertValue,
                                 ack: true,
@@ -2555,7 +2545,7 @@ class Fritzdect extends utils.Adapter {
                             changed = true;
                         }
                         if (changed || !this.config.fritz_writeonhyst) {
-                            this.log.debug(`updating data DECT_${ain} : ${key} new: ${convTime} old: ${old.val}`);
+                            this.log.debug(`updating data DECT_${ain} : ${key} new: ${convTime} old: ${old?.val}`);
                             await this.setStateAsync(`DECT_${ain}.${key}`, {
                                 val: convTime, //Str()
                                 ack: true,
@@ -2587,7 +2577,7 @@ class Fritzdect extends utils.Adapter {
                         }
                         if (changed || !this.config.fritz_writeonhyst) {
                             this.log.debug(
-                                `updating data DECT_${ain} : ${key} new: ${parseInt(value)} old: ${old.val}`,
+                                `updating data DECT_${ain} : ${key} new: ${parseInt(value)} old: ${old?.val}`,
                             );
                             await this.setStateAsync(`DECT_${ain}.${key}`, {
                                 val: parseInt(value),
@@ -2617,7 +2607,7 @@ class Fritzdect extends utils.Adapter {
 
                         if (changed || !this.config.fritz_writeonhyst) {
                             this.log.debug(
-                                `updating data DECT_${ain} : ${key} new: ${value.toString()} old: ${old.val}`,
+                                `updating data DECT_${ain} : ${key} new: ${value.toString()} old: ${old?.val}`,
                             );
                             await this.setStateAsync(`DECT_${ain}.${key}`, {
                                 val: value.toString(),
@@ -3552,7 +3542,7 @@ class Fritzdect extends utils.Adapter {
                                     );
                                     //preset to 5 min
                                     await this.setStateAsync(`DECT_${identifier}.boostactivetime`, {
-                                        val: this.boosttime || settings.boosttime,
+                                        val: this.boosttime || this.settings.boosttime,
                                         ack: true,
                                     });
                                 } else if (key === 'boostactiveendtime') {
@@ -3604,7 +3594,7 @@ class Fritzdect extends utils.Adapter {
                                     );
                                     //preset to 5 min
                                     await this.setStateAsync(`DECT_${identifier}.windowopenactivetime`, {
-                                        val: this.windowtime || settings.windowtime,
+                                        val: this.windowtime || this.settings.windowtime,
                                         ack: true,
                                     });
                                 } else if (key === 'windowopenactiveendtime') {

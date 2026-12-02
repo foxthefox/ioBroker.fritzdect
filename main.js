@@ -145,6 +145,7 @@ class Fritzdect extends utils.Adapter {
         this.windowtime = 5;
         this.tsolldefault = 23;
         this.updatePromise = null;
+        this.updateTimer = undefined;
         this.polling = undefined;
     }
 
@@ -325,6 +326,10 @@ class Fritzdect extends utils.Adapter {
             if (this.polling) {
                 this.clearInterval(this.polling);
                 this.polling = undefined;
+            }
+            if (this.updateTimer) {
+                this.clearTimeout(this.updateTimer);
+                this.updateTimer = undefined;
             }
             // await this.fritz.logout_SID().catch((e) => this.errorHandlerApi(e));
             this.log.info('cleaned everything up...');
@@ -1494,11 +1499,38 @@ class Fritzdect extends utils.Adapter {
         return devicearray;
     }
 
+    getUpdateTimeoutMs() {
+        if (typeof this.updateTimeoutMs === 'number' && this.updateTimeoutMs > 0) {
+            return this.updateTimeoutMs;
+        }
+        return Math.max((this.settings.intervall || 300) * 1000, 60000);
+    }
+
     async update() {
         if (!this.updatePromise) {
-            this.updatePromise = this._update().finally(() => {
-                this.updatePromise = null;
+            const timeoutMs = this.getUpdateTimeoutMs();
+            const updateRun = this._update();
+            // Prevent unhandled rejection if _update() rejects after the timeout has already fired.
+            updateRun.catch(() => {});
+            let timer;
+            const timeoutPromise = new Promise((_, reject) => {
+                timer = this.setTimeout(() => {
+                    reject(new Error(`Polling update timed out after ${timeoutMs} ms`));
+                }, timeoutMs);
+                this.updateTimer = timer;
             });
+            const promise = Promise.race([updateRun, timeoutPromise]).finally(() => {
+                if (timer !== undefined) {
+                    this.clearTimeout(timer);
+                }
+                if (this.updateTimer === timer) {
+                    this.updateTimer = undefined;
+                }
+                if (this.updatePromise === promise) {
+                    this.updatePromise = null;
+                }
+            });
+            this.updatePromise = promise;
         }
         return this.updatePromise;
     }

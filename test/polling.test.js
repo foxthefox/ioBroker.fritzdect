@@ -28,7 +28,8 @@ function createFixture(name, overrides = {}) {
     const adapter = createAdapter();
     adapter.config = {
         fritz_user: name,
-        fritz_pw: 'password',
+        fritz_pw: '',
+        fritz_password: 'password',
         fritz_ip: `http://${name}.example`,
         fritz_interval: 5,
         fritz_exclude_templates: true,
@@ -48,6 +49,8 @@ function createFixture(name, overrides = {}) {
         adapter.poll = callback;
         return 1;
     };
+    adapter.setTimeout = setTimeout;
+    adapter.clearTimeout = clearTimeout;
     return adapter;
 }
 
@@ -76,6 +79,33 @@ describe('Adapter polling', () => {
         };
         await adapter.poll();
         assert.match(warnings[0], /Failed poll/);
+    });
+
+    it('recovers from a stalled update after the timeout', async () => {
+        const adapter = createFixture('first');
+        const warnings = [];
+        adapter.log.warn = message => warnings.push(message);
+        adapter.updateTimeoutMs = 20;
+        await adapter.onReady();
+        await adapter.startup;
+
+        let calls = 0;
+        adapter._update = () => {
+            calls += 1;
+            if (calls === 1) {
+                return new Promise(() => {});
+            }
+            return Promise.resolve();
+        };
+
+        await adapter.poll();
+        assert.equal(calls, 1);
+        assert.equal(adapter.updatePromise, null);
+        assert.match(warnings[0], /timed out after 20 ms/);
+
+        await adapter.poll();
+        assert.equal(calls, 2);
+        assert.equal(adapter.updatePromise, null);
     });
 
     it('distinguishes zero and false from missing data on the first poll', async () => {

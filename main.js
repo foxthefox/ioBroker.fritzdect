@@ -2220,7 +2220,7 @@ class Fritzdect extends utils.Adapter {
                             newtemp = NaN;
                             // previous was a temp
                             if (old && !isNaN(old.val)) {
-                                this.log.debug(`updating data DECT_${ain} : ${key} new: ${newtemp} old: ${old?.val}`);
+                                this.log.debug(`updating data DECT_${ain} : ${key} new: ${newtemp} old: ${old.val}`);
                                 await this.setStateAsync(`DECT_${ain}.${key}`, {
                                     val: newtemp,
                                     ack: true,

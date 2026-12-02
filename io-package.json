@@ -1,20 +1,20 @@
 {
     "common": {
         "name": "fritzdect",
-        "version": "2.6.4",
+        "version": "2.6.3",
         "news": {
-            "2.6.4": {
-                "en": "object corrections, devDependencies, repo checker",
-                "de": "Objektkorrekturen, DevDependencies, Repo-Checker",
-                "ru": "исправления объектов, devDependency, проверка репо",
-                "pt": "correções de objetos, devDependencies, verificador de repositório",
-                "nl": "objectcorrecties, devDependencies, repo-checker",
-                "fr": "corrections d'objets, devDependencies, vérificateur de dépôt",
-                "it": "correzioni degli oggetti, devDependencies, controllo dei repository",
-                "es": "correcciones de objetos, devDependencies, verificador de repositorios",
-                "pl": "poprawki obiektów, devDependency, sprawdzanie repo",
-                "uk": "виправлення об'єктів, devDependencies, перевірка репо",
-                "zh-cn": "对象修正、devDependency、repo 检查器"
+            "2.6.3": {
+                "en": "object corrections, devDependencies, repo checker. several improvements",
+                "de": "Objektkorrekturen, DevDependencies, Repo-Checker. mehrere Verbesserungen",
+                "ru": "исправления объектов, devDependency, проверка репо. несколько улучшений",
+                "pt": "correções de objetos, devDependencies, verificador de repositório. várias melhorias",
+                "nl": "objectcorrecties, devDependencies, repo-checker. diverse verbeteringen",
+                "fr": "corrections d'objets, devDependencies, vérificateur de dépôt. plusieurs améliorations",
+                "it": "correzioni degli oggetti, devDependencies, controllo dei repository. diversi miglioramenti",
+                "es": "correcciones de objetos, devDependencies, verificador de repositorios. varias mejoras",
+                "pl": "poprawki obiektów, devDependency, sprawdzanie repo. kilka ulepszeń",
+                "uk": "виправлення об'єктів, devDependencies, перевірка репо. декілька покращень",
+                "zh-cn": "对象更正、devDependency、repo 检查器。多项改进"
             },
             "2.6.2": {
                 "en": "new cmd ikea lamp, error correction when there is only one device used",
@@ -175,8 +175,13 @@
             }
         ]
     },
-    "protectedNative": ["fritz_pw", "fritz_password"],
-    "encryptedNative": ["fritz_password"],
+    "protectedNative": [
+        "fritz_pw",
+        "fritz_password"
+    ],
+    "encryptedNative": [
+        "fritz_password"
+    ],
     "native": {
         "fritz_ip": "http://192.168.x.x",
         "fritz_user": "admin",

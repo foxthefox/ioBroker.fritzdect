@@ -7,7 +7,9 @@ const { FritzEmu } = pkg;
 //const { tests } = require('@iobroker/testing');
 //const FritzEmu = require('fritzdect-aha-nodejs').FritzEmu;
 //const expect = require('chai').expect;
-import { expect } from 'chai';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const { expect } = createRequire(require.resolve('@iobroker/testing/package.json'))('chai');
 import fs from 'fs';
 
 import path from 'path';

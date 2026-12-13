@@ -1,4 +1,5 @@
 {
+    "Credential": "Credenciais",
     "FritzBox Adapter Debugging": "Depuração do adaptador FritzBox",
     "Fritzbox IP": "Fritzbox IP",
     "Fritzbox Password": "Senha Fritzbox",
@@ -12,6 +13,7 @@
     "My Stats": "Minhas estatísticas",
     "My Templates": "Meus modelos",
     "My Triggers": "Meus gatilhos",
+    "credential_help": "Login do armazenamento central de credenciais do admin (Configurações » Credenciais). Se um for selecionado, o usuário e a senha desta instância não são utilizados.",
     "default target temperature": "temperatura alvo padrão",
     "default time (minutes) for boost activation": "tempo padrão (minutos) para ativação de reforço",
     "default time (minutes) for open window activation": "tempo padrão (minutos) para ativação de janela aberta",

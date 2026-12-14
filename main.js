@@ -164,8 +164,6 @@ class Fritzdect extends utils.Adapter {
                 return;
             }
             // Load user settings
-            this.settings.Username = this.config.fritz_user;
-            this.settings.Password = this.config.fritz_password || '';
             this.settings.Url = this.config.fritz_ip;
             //this.settings.options = this.config.fritz_options;
             this.settings.intervall = this.config.fritz_interval;
@@ -180,12 +178,13 @@ class Fritzdect extends utils.Adapter {
             this.settings.exclude_routines = this.exclude_routines = this.config.fritz_exclude_routines;
             this.settings.exclude_stats = this.exclude_stats = this.config.fritz_exclude_stats;
 
-            // A credential which cannot be read does not fall back to the hidden user and password of the instance
-            let credentialFailed = false;
-            if (this.config.credentialId && !(await this.useCredential(this.config.credentialId))) {
-                this.settings.Username = '';
-                this.settings.Password = '';
-                credentialFailed = true;
+            if (this.config.credentialId) {
+                if (!(await this.useCredential(this.config.credentialId))) {
+                    return;
+                }
+            } else {
+                this.settings.Username = this.config.fritz_user;
+                this.settings.Password = this.config.fritz_password || '';
             }
 
             // The adapters config (in the instance object everything under the attribute "native") is accessible via
@@ -283,7 +282,7 @@ class Fritzdect extends utils.Adapter {
                         this.log.error(`error getting system.config ${err}`);
                     }
                 });
-            } else if (!credentialFailed) {
+            } else {
                 this.log.error(
                     '*** Adapter running, but doing nothing, credentials missing in Adaptper Settings !!!  ***',
                 );
@@ -419,6 +418,9 @@ class Fritzdect extends utils.Adapter {
             // The state was changed
             this.log.debug(`onStateChange => state ${id} changed: ${state.val} (ack = ${state.ack})`);
             if (!this.fritz) {
+                if (this.config.credentialId) {
+                    return;
+                }
                 this.fritz = this.createFritzClient();
                 try {
                     const login = await this.fritz.login_SID();
@@ -1112,6 +1114,17 @@ class Fritzdect extends utils.Adapter {
                 //my own messages for detectiung are without a message
                 let result = '';
                 if (!this.fritz) {
+                    if (this.config.credentialId) {
+                        if (obj.callback) {
+                            this.sendTo(
+                                obj.from,
+                                obj.command,
+                                { error: 'Selected credential unavailable' },
+                                obj.callback,
+                            );
+                        }
+                        return;
+                    }
                     this.fritz = this.createFritzClient();
                     try {
                         const login = await this.fritz.login_SID();

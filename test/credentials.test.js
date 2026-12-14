@@ -120,6 +120,22 @@ describe('Central credential storage of the admin (#852)', () => {
         assert.equal(adapter.unsubscribeCredential, null);
     });
 
+    it('blocks message and state logins while the selected credential is pending or missing', async () => {
+        const { adapter } = createFixture({ credentialId: CRED });
+        const replies = [];
+        adapter.sendTo = (_from, _command, reply) => replies.push(reply);
+        const checkBlocked = async () => {
+            await adapter.onMessage({ command: 'devices', callback: {} });
+            await adapter.onStateChange('fritzdect.0.device.state', { val: true, ack: false });
+            assert.deepEqual(logins, []);
+            assert.match(replies.pop().error, /credential/i);
+        };
+        const ready = adapter.onReady();
+        await checkBlocked();
+        await ready;
+        await checkBlocked();
+    });
+
     it('does not log in with the instance fields when the credential does not exist and restarts when it is created', async () => {
         const { adapter, logs } = createFixture({ credentialId: CRED });
         await adapter.onReady();

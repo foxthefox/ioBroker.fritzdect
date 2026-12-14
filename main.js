@@ -1291,7 +1291,7 @@ class Fritzdect extends utils.Adapter {
     /**
      * Serialize an API error payload including nested Error details while guarding against circular references.
      *
-     * @param {any} value - error payload to serialize
+     * @param {unknown} value - error payload to serialize
      * @returns {string} JSON string representation
      */
     formatApiError(value) {
@@ -1303,18 +1303,26 @@ class Fritzdect extends utils.Adapter {
                 }
                 seen.add(current);
                 if (current instanceof Error) {
-                    /** @type {Record<string, any>} */
-                    const serialized = {
+                    return {
                         name: current.name,
                         message: current.message,
+                        ...('cause' in current && current.cause !== undefined ? { cause: current.cause } : {}),
+                        ...('errors' in current && Array.isArray(current.errors) ? { errors: current.errors } : {}),
+                        ...current,
                     };
-                    if ('cause' in current && current.cause !== undefined) {
-                        serialized.cause = current.cause;
-                    }
-                    if (Array.isArray(/** @type {any} */ (current).errors)) {
-                        serialized.errors = /** @type {any} */ (current).errors;
-                    }
-                    return { ...serialized, ...current };
+                }
+                if (
+                    'statusCode' in current &&
+                    typeof current.statusCode === 'number' &&
+                    'httpVersion' in current &&
+                    typeof current.httpVersion === 'string'
+                ) {
+                    return {
+                        statusCode: current.statusCode,
+                        ...('statusMessage' in current && typeof current.statusMessage === 'string'
+                            ? { statusMessage: current.statusMessage }
+                            : {}),
+                    };
                 }
             }
             return current;

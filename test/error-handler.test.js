@@ -149,4 +149,29 @@ describe('errorHandlerApi', () => {
         });
         assert.equal(getApiErrLine(errors), 'API  err  => "no explizit error"');
     });
+
+    it('summarizes HTTP response objects instead of dumping socket internals', () => {
+        const { adapter, errors } = createFixture();
+        const response = {
+            statusCode: 503,
+            statusMessage: 'Service Unavailable',
+            httpVersion: '1.1',
+            _readableState: { length: 0 },
+            socket: { _host: '127.0.0.1' },
+        };
+        response.socket.res = response;
+
+        adapter.errorHandlerApi({
+            msg: 'http.request error',
+            function: 'get_login_state',
+            error: response,
+            status: 503,
+        });
+
+        const apiErrLine = getApiErrLine(errors);
+        assert.ok(apiErrLine);
+        assert.match(apiErrLine, /"statusCode":503/);
+        assert.match(apiErrLine, /"statusMessage":"Service Unavailable"/);
+        assert.doesNotMatch(apiErrLine, /_readableState|socket/);
+    });
 });

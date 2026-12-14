@@ -1288,6 +1288,39 @@ class Fritzdect extends utils.Adapter {
         return result;
     }
 
+    /**
+     * Serialize an API error payload including nested Error details while guarding against circular references.
+     *
+     * @param {any} value - error payload to serialize
+     * @returns {string} JSON string representation
+     */
+    formatApiError(value) {
+        const seen = new WeakSet();
+        return JSON.stringify(value, (_key, current) => {
+            if (typeof current === 'object' && current !== null) {
+                if (seen.has(current)) {
+                    return '[Circular]';
+                }
+                seen.add(current);
+                if (current instanceof Error) {
+                    /** @type {Record<string, any>} */
+                    const serialized = {
+                        name: current.name,
+                        message: current.message,
+                    };
+                    if ('cause' in current && current.cause !== undefined) {
+                        serialized.cause = current.cause;
+                    }
+                    if (Array.isArray(/** @type {any} */ (current).errors)) {
+                        serialized.errors = /** @type {any} */ (current).errors;
+                    }
+                    return { ...serialized, ...current };
+                }
+            }
+            return current;
+        });
+    }
+
     errorHandlerApi(error) {
         try {
             this.log.error('--------------- error calling the fritzbox -----------');
@@ -1317,7 +1350,8 @@ class Fritzdect extends utils.Adapter {
                     this.log.error('statuscode not in errorHandlerApi of fritzdect');
                 }
             }
-            this.log.error(`API  err  => ${JSON.stringify(error.error)}`);
+            const apiError = error && typeof error === 'object' && 'error' in error ? error.error : error;
+            this.log.error(`API  err  => ${this.formatApiError(apiError)}`);
         } catch (e) {
             this.log.error(`catched error in function errorHandlerApi() ${e}`);
         }

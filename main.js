@@ -1288,6 +1288,47 @@ class Fritzdect extends utils.Adapter {
         return result;
     }
 
+    /**
+     * Serialize an API error payload including nested Error details while guarding against circular references.
+     *
+     * @param {unknown} value - error payload to serialize
+     * @returns {string} JSON string representation
+     */
+    formatApiError(value) {
+        const seen = new WeakSet();
+        return JSON.stringify(value, (_key, current) => {
+            if (typeof current === 'object' && current !== null) {
+                if (seen.has(current)) {
+                    return '[Circular]';
+                }
+                seen.add(current);
+                if (current instanceof Error) {
+                    return {
+                        name: current.name,
+                        message: current.message,
+                        ...('cause' in current && current.cause !== undefined ? { cause: current.cause } : {}),
+                        ...('errors' in current && Array.isArray(current.errors) ? { errors: current.errors } : {}),
+                        ...current,
+                    };
+                }
+                if (
+                    'statusCode' in current &&
+                    typeof current.statusCode === 'number' &&
+                    'httpVersion' in current &&
+                    typeof current.httpVersion === 'string'
+                ) {
+                    return {
+                        statusCode: current.statusCode,
+                        ...('statusMessage' in current && typeof current.statusMessage === 'string'
+                            ? { statusMessage: current.statusMessage }
+                            : {}),
+                    };
+                }
+            }
+            return current;
+        });
+    }
+
     errorHandlerApi(error) {
         try {
             this.log.error('--------------- error calling the fritzbox -----------');
@@ -1317,7 +1358,8 @@ class Fritzdect extends utils.Adapter {
                     this.log.error('statuscode not in errorHandlerApi of fritzdect');
                 }
             }
-            this.log.error(`API  err  => ${JSON.stringify(error.error)}`);
+            const apiError = error && typeof error === 'object' && 'error' in error ? error.error : error;
+            this.log.error(`API  err  => ${this.formatApiError(apiError)}`);
         } catch (e) {
             this.log.error(`catched error in function errorHandlerApi() ${e}`);
         }

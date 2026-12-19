@@ -1,4 +1,5 @@
 {
+    "Credential": "凭据",
     "FritzBox Adapter Debugging": "FritzBox适配器调试",
     "Fritzbox IP": "Fritzbox IP",
     "Fritzbox Password": "Fritzbox密码",
@@ -12,6 +13,7 @@
     "My Stats": "我的统计",
     "My Templates": "我的模板",
     "My Triggers": "我的触发器",
+    "credential_help": "来自 admin 中央凭据存储的登录信息（设置 » 凭据）。如果已选择，则不使用此实例的用户和密码。",
     "default target temperature": "默认目标温度",
     "default time (minutes) for boost activation": "增强激活的默认时间（分钟）",
     "default time (minutes) for open window activation": "打开窗口激活的默认时间（分钟）",

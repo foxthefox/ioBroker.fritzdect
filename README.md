@@ -17,6 +17,8 @@ Fritzbox DECT adapter for ioBroker
 IP-address and password of Fritzbox should be defined via admin page, before the first start of the instance.
 The IP-address must be written with leading 'http://'
 
+Instead of user and password, a login of the central credential storage of the admin (`Settings` » `Credentials`, admin 7.9.0 or later) can be selected in the field "Credential". User and password of the instance are then hidden and not used, also not as fallback if the credential cannot be read. The instance restarts when the credential is changed, deleted or created.
+
 The devices are detected automatically during startup of fritzdect instance. If devices are added to the fritzbox during a running adapter instance, then please restart the adapter for object creation.
 
 Several permissions have to be set in the fritzbox in order to interact with the adapter!
@@ -254,6 +256,7 @@ These devices are split into a device and an unit (the function itself). The dev
 ### **WORK IN PROGRESS**
 
 - new IKEA lamp commands issue #625
+- (Brainbug01) User and password can be selected from the central credential storage of the admin (`Settings` » `Credentials`), adapter requires admin >= 7.9.0 now (#852)
 
 ### 2.6.3 (npm)
 

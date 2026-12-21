@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "fritzdect",
-        "version": "2.6.3",
+        "version": "2.6.4",
         "news": {
+            "2.6.4": {
+                "en": "enhancement for logging from API",
+                "de": "Erweiterung für die Protokollierung über die API",
+                "ru": "улучшение логирования из API",
+                "pt": "aprimoramento para registro em log da API",
+                "nl": "Verbetering voor loggen vanuit API",
+                "fr": "amélioration de la journalisation à partir de l'API",
+                "it": "miglioramento per la registrazione dall'API",
+                "es": "mejora para iniciar sesión desde API",
+                "pl": "ulepszenie logowania z API",
+                "uk": "вдосконалення для реєстрації з API",
+                "zh-cn": "增强 API 日志记录功能"
+            },
             "2.6.3": {
                 "en": "object corrections, devDependencies, repo checker. several improvements",
                 "de": "Objektkorrekturen, DevDependencies, Repo-Checker. mehrere Verbesserungen",

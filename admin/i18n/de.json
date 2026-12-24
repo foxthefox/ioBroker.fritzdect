@@ -1,4 +1,5 @@
 {
+    "Credential": "Zugangsdaten",
     "FritzBox Adapter Debugging": "FritzBox Adapter Debuggen",
     "Fritzbox IP": "Fritzbox IP",
     "Fritzbox Password": "Fritzbox Password",
@@ -12,6 +13,7 @@
     "My Stats": "Meine Statistiken",
     "My Templates": "Meine Vorlagen",
     "My Triggers": "Meine Auslöser",
+    "credential_help": "Login aus der zentralen Zugangsdatenverwaltung des Admin (Einstellungen » Zugangsdaten). Ist einer ausgewählt, werden Benutzer und Passwort dieser Instanz nicht verwendet.",
     "default target temperature": "voreingestellte Zieltemperatur",
     "default time (minutes) for boost activation": "Standardzeit (Minuten) für die Boost-Aktivierung",
     "default time (minutes) for open window activation": "Standarddauer (Minuten) der Fenster-offen-Funktion",

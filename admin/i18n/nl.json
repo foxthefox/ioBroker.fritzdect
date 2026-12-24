@@ -1,4 +1,5 @@
 {
+    "Credential": "Inloggegevens",
     "FritzBox Adapter Debugging": "FritzBox Adapter Debugging",
     "Fritzbox IP": "Fritzbox IP",
     "Fritzbox Password": "Fritzbox wachtwoord",
@@ -12,6 +13,7 @@
     "My Stats": "Mijn statistieken",
     "My Templates": "Mijn sjablonen",
     "My Triggers": "Mijn triggers",
+    "credential_help": "Login uit het centrale beheer van inloggegevens van de admin (instellingen » Inloggegevens). Als er een is geselecteerd, worden de gebruiker en het wachtwoord van deze instantie niet gebruikt.",
     "default target temperature": "standaard doeltemperatuur",
     "default time (minutes) for boost activation": "standaardtijd (minuten) voor activering van boost",
     "default time (minutes) for open window activation": "standaardtijd (minuten) voor activering van open venster",

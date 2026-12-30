@@ -1,4 +1,5 @@
 {
+    "Credential": "Dane uwierzytelniające",
     "FritzBox Adapter Debugging": "Debugowanie FritzBox Adapter",
     "Fritzbox IP": "Fritzbox IP",
     "Fritzbox Password": "Haslo Fritzboksa",
@@ -12,6 +13,7 @@
     "My Stats": "Moje statystyki",
     "My Templates": "Moje szablony",
     "My Triggers": "Moje wyzwalacze",
+    "credential_help": "Login z centralnego magazynu danych uwierzytelniających admina (Ustawienia » Dane uwierzytelniające). Jeśli zostanie wybrany, użytkownik i hasło tej instancji nie są używane.",
     "default target temperature": "domyślna temperatura docelowa",
     "default time (minutes) for boost activation": "domyślny czas (minuty) aktywacji doładowania",
     "default time (minutes) for open window activation": "domyślny czas (minuty) aktywacji otwartego okna",

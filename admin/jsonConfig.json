@@ -13,10 +13,22 @@
 			"xl": 12,
 			"size": 3
 		},
+		"credentialId": {
+			"type": "credential",
+			"label": "Credential",
+			"help": "credential_help",
+			"newLine": false,
+			"xs": 12,
+			"sm": 12,
+			"md": 12,
+			"lg": 6,
+			"xl": 6
+		},
 		"fritz_user": {
 			"type": "text",
 			"label": "Fritzbox User",
-			"newLine": false,
+			"hidden": "!!data.credentialId",
+			"newLine": true,
 			"xs": 12,
 			"sm": 12,
 			"md": 12,
@@ -25,6 +37,7 @@
 		},
 		"fritz_password": {
 			"type": "password",
+			"hidden": "!!data.credentialId",
 			"label": "Fritzbox Password",
 			"newLine": false,
 			"xs": 12,

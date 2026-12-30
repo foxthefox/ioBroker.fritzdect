@@ -149,6 +149,8 @@ class Fritzdect extends utils.Adapter {
         this.polling = undefined;
         this.switchRevision = 0;
         this.switchCommands = new Map();
+        /** stops watching the credential of config.credentialId */
+        this.unsubscribeCredential = null;
     }
 
     /**
@@ -162,8 +164,6 @@ class Fritzdect extends utils.Adapter {
                 return;
             }
             // Load user settings
-            this.settings.Username = this.config.fritz_user;
-            this.settings.Password = this.config.fritz_password || '';
             this.settings.Url = this.config.fritz_ip;
             //this.settings.options = this.config.fritz_options;
             this.settings.intervall = this.config.fritz_interval;
@@ -177,6 +177,15 @@ class Fritzdect extends utils.Adapter {
             this.settings.exclude_templates = this.exclude_templates = this.config.fritz_exclude_templates;
             this.settings.exclude_routines = this.exclude_routines = this.config.fritz_exclude_routines;
             this.settings.exclude_stats = this.exclude_stats = this.config.fritz_exclude_stats;
+
+            if (this.config.credentialId) {
+                if (!(await this.useCredential(this.config.credentialId))) {
+                    return;
+                }
+            } else {
+                this.settings.Username = this.config.fritz_user;
+                this.settings.Password = this.config.fritz_password || '';
+            }
 
             // The adapters config (in the instance object everything under the attribute "native") is accessible via
             // this.config:
@@ -308,6 +317,41 @@ class Fritzdect extends utils.Adapter {
         }
     }
 
+    /**
+     * Takes user and password from the central credential storage of the admin ("Settings -> Credentials")
+     * instead of the instance configuration. The credential is watched before it is read, so the instance
+     * restarts when it is changed, deleted or created later.
+     *
+     * @param {string} id - ID of the credential, e.g. system.credentials.fritzbox
+     * @returns {Promise<boolean>} false if the credential cannot be used - the error is logged
+     */
+    async useCredential(id) {
+        try {
+            this.unsubscribeCredential = await utils.Credentials.subscribeCredentials(this, id, (_id, changed) => {
+                this.log.info(`The credential "${id}" was ${changed ? 'changed' : 'deleted'} - restarting`);
+                this.restart();
+            });
+            const credential = await utils.Credentials.getCredentials(this, id);
+            const { login, password } = credential.values;
+            if (typeof login !== 'string' || login === '' || typeof password !== 'string' || password === '') {
+                this.log.error(
+                    `*** Adapter running, but doing nothing: the credential "${id}" has no login and password. Select a credential with login and password ***`,
+                );
+                return false;
+            }
+            this.settings.Username = login;
+            this.settings.Password = password;
+            this.log.debug(`using user and password of the credential "${id}"`);
+            return true;
+        } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            this.log.error(
+                `*** Adapter running, but doing nothing: cannot read the credential "${id}": ${message.replace(/\.+$/, '')}. Select another credential or clear the field to use user and password of the instance ***`,
+            );
+            return false;
+        }
+    }
+
     createFritzClient() {
         const { Username, Password, Url, options } = this.settings;
         return new Fritz(Username, Password, Url || '', options);
@@ -325,6 +369,10 @@ class Fritzdect extends utils.Adapter {
             // clearTimeout(timeout2);
             // ...
             // clearInterval(interval1);
+            if (this.unsubscribeCredential) {
+                this.unsubscribeCredential().catch(() => {});
+                this.unsubscribeCredential = null;
+            }
             if (this.polling) {
                 this.clearInterval(this.polling);
                 this.polling = undefined;
@@ -370,6 +418,9 @@ class Fritzdect extends utils.Adapter {
             // The state was changed
             this.log.debug(`onStateChange => state ${id} changed: ${state.val} (ack = ${state.ack})`);
             if (!this.fritz) {
+                if (this.config.credentialId) {
+                    return;
+                }
                 this.fritz = this.createFritzClient();
                 try {
                     const login = await this.fritz.login_SID();
@@ -1063,6 +1114,17 @@ class Fritzdect extends utils.Adapter {
                 //my own messages for detectiung are without a message
                 let result = '';
                 if (!this.fritz) {
+                    if (this.config.credentialId) {
+                        if (obj.callback) {
+                            this.sendTo(
+                                obj.from,
+                                obj.command,
+                                { error: 'Selected credential unavailable' },
+                                obj.callback,
+                            );
+                        }
+                        return;
+                    }
                     this.fritz = this.createFritzClient();
                     try {
                         const login = await this.fritz.login_SID();

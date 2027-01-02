@@ -4,7 +4,6 @@
     "Fritzbox Password": "Fritzbox Password",
     "Fritzbox Polling Interval (sek.)": "Fritzbox Polling Interval (sek.)",
     "Fritzbox User": "Fritzbox User",
-    "Instance": "Instance",
     "My Colors": "My Colors",
     "My Devices": "My Devices",
     "My Groups": "My Groups",
@@ -18,12 +17,5 @@
     "exclude routines (check if older FB)": "Skip routines (enable for older FRITZ!Box models)",
     "exclude statistics (check if older FB)": "Skip statistics (enable for older FRITZ!Box models)",
     "exclude templates (check if older FB)": "Skip templates (enable for older FRITZ!Box models)",
-    "extraAttr": "extraAttr",
-    "fritzdect adapter settings": "Adapter settings for fritzdect",
-    "group_extraMyset": "extraMyset",
-    "htmlText": "htmlText",
-    "must be checked (true) to activate the reduced logging": "Write only changed values where supported",
-    "myColor": "myColor",
-    "myColor_tooltip": "Description of\nmyColor",
-    "options for the http.request (usually empty, unless you make test)": "options for the http.request (usually empty, unless you make test)"
+    "must be checked (true) to activate the reduced logging": "Write only changed values where supported"
 }

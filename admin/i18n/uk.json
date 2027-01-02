@@ -4,7 +4,6 @@
     "Fritzbox Password": "Пароль Fritzbox",
     "Fritzbox Polling Interval (sek.)": "Інтервал опитування Fritzbox (сек.)",
     "Fritzbox User": "Користувач Fritzbox",
-    "Instance": "Екземпляр",
     "My Colors": "Мої кольори",
     "My Devices": "Мої пристрої",
     "My Groups": "Мої групи",
@@ -18,12 +17,5 @@
     "exclude routines (check if older FB)": "Пропускати сценарії (увімкніть для старих моделей FRITZ!Box)",
     "exclude statistics (check if older FB)": "Пропускати статистику (увімкніть для старих моделей FRITZ!Box)",
     "exclude templates (check if older FB)": "Пропускати шаблони (увімкніть для старих моделей FRITZ!Box)",
-    "extraAttr": "extraAttr",
-    "fritzdect adapter settings": "Налаштування адаптера для fritzdect",
-    "group_extraMyset": "extraMyset",
-    "htmlText": "htmlТекст",
-    "must be checked (true) to activate the reduced logging": "За можливості записувати лише змінені значення",
-    "myColor": "myColor",
-    "myColor_tooltip": "Опис\nmyColor",
-    "options for the http.request (usually empty, unless you make test)": "параметри для http.request (зазвичай пусті, якщо ви не робите тест)"
+    "must be checked (true) to activate the reduced logging": "За можливості записувати лише змінені значення"
 }

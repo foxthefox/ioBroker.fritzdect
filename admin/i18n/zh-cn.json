@@ -4,7 +4,6 @@
     "Fritzbox Password": "Fritzbox密码",
     "Fritzbox Polling Interval (sek.)": "Fritzbox轮询间隔（sek。）",
     "Fritzbox User": "Fritzbox用户",
-    "Instance": "例",
     "My Colors": "我的颜色",
     "My Devices": "我的设备",
     "My Groups": "我的团队",
@@ -18,12 +17,5 @@
     "exclude routines (check if older FB)": "跳过例程（旧款 FRITZ!Box 请启用）",
     "exclude statistics (check if older FB)": "跳过统计（旧款 FRITZ!Box 请启用）",
     "exclude templates (check if older FB)": "跳过模板（旧款 FRITZ!Box 请启用）",
-    "extraAttr": "extraAttr",
-    "fritzdect adapter settings": "fritzdect的适配器设置",
-    "group_extraMyset": "extraMyset",
-    "htmlText": "htmlText",
-    "must be checked (true) to activate the reduced logging": "在支持的情况下仅写入已更改的值",
-    "myColor": "我的颜色",
-    "myColor_tooltip": "\nmyColor的描述",
-    "options for the http.request (usually empty, unless you make test)": "http.request 的选项（通常为空，除非您进行测试）"
+    "must be checked (true) to activate the reduced logging": "在支持的情况下仅写入已更改的值"
 }

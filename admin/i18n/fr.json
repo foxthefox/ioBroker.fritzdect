@@ -4,7 +4,6 @@
     "Fritzbox Password": "Mot de passe Fritzbox",
     "Fritzbox Polling Interval (sek.)": "Fritzbox Intervalle d'interrogation (sek.)",
     "Fritzbox User": "Utilisateur de Fritzbox",
-    "Instance": "Instance",
     "My Colors": "Mes couleurs",
     "My Devices": "Mes appareils",
     "My Groups": "Mes groupes",
@@ -18,12 +17,5 @@
     "exclude routines (check if older FB)": "Ignorer les routines (activer sur les anciens modèles FRITZ!Box)",
     "exclude statistics (check if older FB)": "Ignorer les statistiques (activer sur les anciens modèles FRITZ!Box)",
     "exclude templates (check if older FB)": "Ignorer les modèles (activer sur les anciens modèles FRITZ!Box)",
-    "extraAttr": "extraAttr",
-    "fritzdect adapter settings": "Paramètres d'adaptateur pour fritzdect",
-    "group_extraMyset": "extraMyset",
-    "htmlText": "htmlText",
-    "must be checked (true) to activate the reduced logging": "Écrire uniquement les valeurs modifiées lorsque possible",
-    "myColor": "maCouleur",
-    "myColor_tooltip": "Description de\nmyColor",
-    "options for the http.request (usually empty, unless you make test)": "options pour le http.request (généralement vide, sauf si vous faites un test)"
+    "must be checked (true) to activate the reduced logging": "Écrire uniquement les valeurs modifiées lorsque possible"
 }

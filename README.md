@@ -253,6 +253,7 @@ These devices are split into a device and an unit (the function itself). The dev
 
 ### **WORK IN PROGRESS**
 
+- (@Apollon77) Revised all texts and the translations
 - new IKEA lamp commands issue #625
 
 ### 2.6.4 (npm)

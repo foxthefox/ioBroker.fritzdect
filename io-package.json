@@ -5,16 +5,16 @@
         "news": {
             "2.6.4": {
                 "en": "enhancement for logging from API",
-                "de": "Erweiterung für die Protokollierung über die API",
-                "ru": "улучшение логирования из API",
-                "pt": "aprimoramento para registro em log da API",
-                "nl": "Verbetering voor loggen vanuit API",
-                "fr": "amélioration de la journalisation à partir de l'API",
-                "it": "miglioramento per la registrazione dall'API",
-                "es": "mejora para iniciar sesión desde API",
-                "pl": "ulepszenie logowania z API",
-                "uk": "вдосконалення для реєстрації з API",
-                "zh-cn": "增强 API 日志记录功能"
+                "de": "verbesserte Protokollierung der API",
+                "ru": "улучшено логирование API",
+                "pt": "melhoria no registro em log da API",
+                "nl": "verbeterde logging van de API",
+                "fr": "amélioration de la journalisation de l'API",
+                "it": "miglioramento dei log dell'API",
+                "es": "mejora del registro de la API",
+                "pl": "ulepszone logowanie API",
+                "uk": "покращено журналювання API",
+                "zh-cn": "改进 API 日志记录"
             },
             "2.6.3": {
                 "en": "object corrections, devDependencies, repo checker. several improvements",
@@ -112,30 +112,30 @@
             }
         ],
         "titleLang": {
-            "en": "fritzbox dect ",
-            "de": "fritzbox dect",
-            "ru": "fritzbox дект",
-            "pt": "fritzbox dect",
-            "nl": "flitzbox dect",
-            "fr": "fritzbox dect",
-            "it": "fritzbox dect",
-            "es": "fritzbox dect",
-            "pl": "fritzbox dect",
-            "uk": "фріцбокс дект",
-            "zh-cn": "摩茨箱"
+            "en": "FRITZ!Box DECT",
+            "de": "FRITZ!Box DECT",
+            "ru": "FRITZ!Box DECT",
+            "pt": "FRITZ!Box DECT",
+            "nl": "FRITZ!Box DECT",
+            "fr": "FRITZ!Box DECT",
+            "it": "FRITZ!Box DECT",
+            "es": "FRITZ!Box DECT",
+            "pl": "FRITZ!Box DECT",
+            "uk": "FRITZ!Box DECT",
+            "zh-cn": "FRITZ!Box DECT"
         },
         "desc": {
             "en": "connects DECT ULE devices (fritzdect) to ioBroker",
-            "de": "verbindet DECT ULE Geräte (fritzdect) mit ioBroker",
+            "de": "verbindet DECT-ULE-Geräte (fritzdect) mit ioBroker",
             "ru": "подключает устройства DECT ULE (fritzdect) к ioBroker",
             "pt": "conecta dispositivos DECT ULE (fritzdect) ao ioBroker",
-            "nl": "verbindt DECT ULE apparaten met ioBroker",
+            "nl": "verbindt DECT ULE-apparaten (fritzdect) met ioBroker",
             "fr": "connecte les appareils DECT ULE (fritzdect) à ioBroker",
             "it": "collega i dispositivi DECT ULE (fritzdect) a ioBroker",
             "es": "conecta dispositivos DECT ULE (fritzdect) a ioBroker",
-            "pl": "łączy DECT ULE (fritzdect) z ioBrokerem",
-            "uk": "з'єднання пристроїв DECT ULE (фрицдект) до ioBroker",
-            "zh-cn": "broker的连接"
+            "pl": "łączy urządzenia DECT ULE (fritzdect) z ioBrokerem",
+            "uk": "підключає пристрої DECT ULE (fritzdect) до ioBroker",
+            "zh-cn": "将 DECT ULE 设备（fritzdect）连接到 ioBroker"
         },
         "authors": [
             "foxthefox <foxthefox@wysiwis.net>"
